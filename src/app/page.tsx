@@ -1,0 +1,40 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Check, ChevronDown, Clapperboard, CloudUpload, Film, FolderOpen, Layers3, Mic2, Play, Settings2, Sparkles, Subtitles, WandSparkles, X } from "lucide-react";
+type VideoInfo = { file: File; url: string; duration: string; dimensions: string };
+const stages = [
+  { icon: Mic2, title: "Analisis audio & transkrip", detail: "Mengenali ucapan, jeda, dan kata penting." },
+  { icon: Subtitles, title: "Dynamic subtitles", detail: "Subtitle sinkron dengan highlight keyword." },
+  { icon: Layers3, title: "Motion & visual", detail: "Menentukan animasi, ilustrasi, dan B-roll." },
+  { icon: Clapperboard, title: "Cloud rendering", detail: "Merender video final dalam format MP4." },
+];
+export default function Home() {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [video, setVideo] = useState<VideoInfo | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [preset, setPreset] = useState("Kinetic Typography");
+  const [aspect, setAspect] = useState("9:16");
+  const [notice, setNotice] = useState("");
+  useEffect(() => () => { if (video?.url) URL.revokeObjectURL(video.url); }, [video]);
+  function loadFile(file?: File) {
+    if (!file) return;
+    if (!["video/mp4", "video/quicktime", "video/webm"].includes(file.type)) { setNotice("Format belum didukung. Gunakan MP4, MOV, atau WebM."); return; }
+    if (file.size > 1024 * 1024 * 1024) { setNotice("Ukuran maksimum tahap awal adalah 1 GB."); return; }
+    const url = URL.createObjectURL(file); const probe = document.createElement("video"); probe.preload = "metadata";
+    probe.onloadedmetadata = () => { const duration = Number.isFinite(probe.duration) ? `${Math.floor(probe.duration / 60)}:${String(Math.floor(probe.duration % 60)).padStart(2,"0")}` : "Tidak diketahui"; setVideo({file,url,duration,dimensions:`${probe.videoWidth} × ${probe.videoHeight}`}); setNotice(""); };
+    probe.onerror = () => { URL.revokeObjectURL(url); setNotice("Video tidak dapat dibaca. Coba file video lain."); }; probe.src = url;
+  }
+  function removeVideo() { if (video?.url) URL.revokeObjectURL(video.url); setVideo(null); setNotice(""); if (inputRef.current) inputRef.current.value = ""; }
+  function startBuild() { setNotice("Tahap 1 selesai: file sudah dipilih di browser. Upload cloud dan AI processing akan diaktifkan pada tahap berikutnya."); }
+  return <main className="app-shell">
+    <aside className="sidebar"><div className="brand"><div className="brand-mark"><Clapperboard size={19}/></div><div><strong>motioncut<span> AI</span></strong><small>VIDEO WORKSPACE</small></div></div><div className="workspace-label">WORKSPACE</div><nav className="nav-list"><a className="nav-item active"><WandSparkles size={17}/> Create video</a><a className="nav-item muted"><FolderOpen size={17}/> My projects <span className="soon">SOON</span></a></nav><div className="sidebar-bottom"><div className="plan-card"><div className="plan-icon"><Sparkles size={16}/></div><strong>AI Studio</strong><p>Workspace editing otomatis untuk video pendek.</p><span className="plan-status"><i/> DEVELOPMENT MODE</span></div><a className="nav-item muted"><Settings2 size={17}/> Settings</a><div className="profile"><div className="avatar">M</div><div><strong>My workspace</strong><small>Personal editor</small></div><ChevronDown size={15}/></div></div></aside>
+    <section className="main-area"><header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>Create video</b></div><div className="top-right"><span className="status-dot"/> System ready <div className="top-avatar">M</div></div></header>
+      <div className="content"><div className="intro"><div className="eyebrow"><Sparkles size={14}/> AI VIDEO EDITOR</div><h1>Turn raw footage into<br/><em>scroll-stopping</em> content.</h1><p>Upload video talking head atau podcast. MotionCut akan membantu mengubahnya menjadi konten pendek dengan subtitle, motion graphic, dan B-roll.</p></div>
+        <div className="editor-grid"><section className="panel upload-panel"><div className="panel-heading"><div><span className="step">01</span><div><h2>Upload your video</h2><p>Mulai dari satu video mentah.</p></div></div>{video && <button className="text-button" onClick={removeVideo}><X size={14}/> Remove</button>}</div>
+          {!video ? <div className={`dropzone ${dragging ? "dragging" : ""}`} onDragOver={e=>{e.preventDefault();setDragging(true)}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);loadFile(e.dataTransfer.files?.[0])}} onClick={()=>inputRef.current?.click()} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" ")inputRef.current?.click()}}><input ref={inputRef} type="file" accept="video/mp4,video/quicktime,video/webm" hidden onChange={e=>loadFile(e.target.files?.[0])}/><div className="upload-icon"><CloudUpload size={26}/></div><h3>Drop your video here</h3><p>atau <b>browse files</b> dari perangkatmu</p><div className="file-types"><span>MP4</span><span>MOV</span><span>WEBM</span><i/> Maks. 1 GB</div></div> : <div className="selected-video"><div className="video-preview"><video src={video.url} controls playsInline/><div className="preview-tag"><Play size={12}/> LOCAL PREVIEW</div></div><div className="file-meta"><div className="file-icon"><Film size={19}/></div><div className="file-name"><strong>{video.file.name}</strong><small>{(video.file.size/1024/1024).toFixed(1)} MB · {video.duration} · {video.dimensions}</small></div><Check className="check-icon" size={19}/></div></div>}
+          {notice && <div className="notice">{notice}</div>}<div className="privacy-note"><span className="lock">⌑</span> File belum diunggah ke server. Upload cloud akan tersedia pada tahap berikutnya.</div></section>
+          <section className="panel settings-panel"><div className="panel-heading"><div><span className="step">02</span><div><h2>Editing style</h2><p>Atur hasil akhir video.</p></div></div></div><label className="field-label">VISUAL PRESET</label><div className="preset-list">{[["Kinetic Typography","Subtitle dinamis + lime highlight","Aa"],["Podcast Clean","Minimal, fokus pada pembicara","P"],["Documentary Motion","Narasi + visual pendukung","D"],["Storytelling","Ritme cepat + cutaway visual","S"]].map(([name,desc,letter])=><button key={name} className={`preset ${preset===name?"selected":""}`} onClick={()=>setPreset(name)}><span className="preset-thumb">{letter}</span><span className="preset-copy"><b>{name}</b><small>{desc}</small></span><span className="radio">{preset===name&&<i/>}</span></button>)}</div><div className="field-row"><div><label className="field-label">ASPECT RATIO</label><div className="segmented">{["9:16","1:1","16:9"].map(v=><button key={v} className={aspect===v?"chosen":""} onClick={()=>setAspect(v)}>{v}</button>)}</div></div><div><label className="field-label">OUTPUT</label><div className="output-pill">1080p <ChevronDown size={13}/></div></div></div></section></div>
+        <section className="workflow-panel"><div className="workflow-title"><div><h2>What happens next?</h2><p>Empat tahap otomatis setelah video diproses.</p></div><span className="workflow-badge">AUTOMATION PIPELINE</span></div><div className="workflow-steps">{stages.map((stage,i)=><div className="workflow-step" key={stage.title}><div className="workflow-icon"><stage.icon size={18}/></div><div><b>{stage.title}</b><small>{stage.detail}</small></div>{i<stages.length-1&&<ArrowRight className="workflow-arrow" size={15}/>}</div>)}</div></section>
+        <div className="bottom-action"><div><span className="ready-indicator"/><b>{video?"Video selected":"Ready when you are"}</b><small>{video?`${video.file.name} · ${preset} · ${aspect}`:"Upload satu video untuk memulai project."}</small></div><button className="generate-button" disabled={!video} onClick={startBuild}>Continue to AI edit <ArrowRight size={17}/></button></div><footer>MotionCut AI <span>·</span> Built for creators <span>·</span> Stage 1 — Interface foundation</footer>
+      </div></section></main>;
+}
