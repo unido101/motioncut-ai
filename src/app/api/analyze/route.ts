@@ -202,7 +202,7 @@ Gunakan struktur berikut:
 `;
 
 export async function POST(request: NextRequest) {
-  let supabase: ReturnType<typeof createClient> | null = null;
+  let supabase: any = null;
   let projectId = "";
   let uploadedFileName: string | undefined;
 
@@ -224,16 +224,16 @@ export async function POST(request: NextRequest) {
     }
 
     supabase = createClient(supabaseUrl, supabaseKey, {
-      global: {
-        headers: {
-          Authorization: authorization,
-        },
-      },
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
+  global: {
+    headers: {
+      Authorization: authorization,
+    },
+  },
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+  },
+}) as any;
 
     const { data: userData, error: authError } =
       await supabase.auth.getUser();
