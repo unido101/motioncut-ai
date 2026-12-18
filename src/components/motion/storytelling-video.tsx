@@ -6,10 +6,8 @@ import {
   AbsoluteFill,
   Video,
   useCurrentFrame,
-  useVideoConfig,
   interpolate,
   spring,
-  Sequence,
 } from "remotion";
 
 type Subtitle = {
@@ -47,8 +45,27 @@ type Props = {
 };
 
 const FPS = 30;
-
 const Lime = "#C7FF43";
+
+// ======================================================
+// HELPERS
+// ======================================================
+
+function isZoomGraphic(item: MotionGraphic) {
+  const type = (item.type || "")
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+
+  return (
+    type.includes("zoom") ||
+    type.includes("push_in") ||
+    type.includes("punch_in")
+  );
+}
+
+// ======================================================
+// SUBTITLE
+// ======================================================
 
 function SubtitleLayer({
   subtitles,
@@ -56,7 +73,6 @@ function SubtitleLayer({
   subtitles: Subtitle[];
 }) {
   const frame = useCurrentFrame();
-
   const currentTime = frame / FPS;
 
   const active = subtitles.find(
@@ -94,7 +110,6 @@ function SubtitleLayer({
   );
 
   const highlighted = active.highlight_words || [];
-
   const words = active.text.split(" ");
 
   return (
@@ -159,17 +174,21 @@ function SubtitleLayer({
   );
 }
 
+// ======================================================
+// MOTION TEXT
+// ======================================================
+
 function MotionLayer({
   graphics,
 }: {
   graphics: MotionGraphic[];
 }) {
   const frame = useCurrentFrame();
-
   const currentTime = frame / FPS;
 
   const active = graphics.find(
     (item) =>
+      !isZoomGraphic(item) &&
       currentTime >= item.start &&
       currentTime < item.end
   );
@@ -233,13 +252,16 @@ function MotionLayer({
   );
 }
 
+// ======================================================
+// B-ROLL PLACEHOLDER
+// ======================================================
+
 function BrollLayer({
   items,
 }: {
   items: Broll[];
 }) {
   const frame = useCurrentFrame();
-
   const currentTime = frame / FPS;
 
   const active = items.find(
@@ -290,6 +312,7 @@ function BrollLayer({
         }}
       >
         <div style={{ fontSize: 65 }}>◈</div>
+
         <div
           style={{
             color: Lime,
@@ -300,6 +323,7 @@ function BrollLayer({
         >
           B-ROLL PLACEHOLDER
         </div>
+
         <div
           style={{
             fontSize: 22,
@@ -309,6 +333,7 @@ function BrollLayer({
         >
           {active.search_query}
         </div>
+
         <div
           style={{
             fontSize: 15,
@@ -323,52 +348,69 @@ function BrollLayer({
   );
 }
 
-export const StorytellingVideo: React.FC<Props> = ({
+// ======================================================
+// ZOOM ENGINE
+// ======================================================
+
+function ZoomVideo({
   src,
-  subtitles,
   graphics,
-  broll,
-}) => {
+}: {
+  src: string;
+  graphics: MotionGraphic[];
+}) {
   const frame = useCurrentFrame();
-
-  const zoomSegments = graphics.filter(
-    (item) => item.type === "zoom_in"
-  );
-
   const currentTime = frame / FPS;
 
-  const zoom = zoomSegments.some(
+  const activeZoom = graphics.find(
     (item) =>
+      isZoomGraphic(item) &&
       currentTime >= item.start &&
       currentTime < item.end
   );
 
-  const scale = zoom
-    ? interpolate(
-        frame,
-        [
-          Math.max(
-            0,
-            Math.round(
-              zoomSegments.find(
-                (item) =>
-                  currentTime >= item.start &&
-                  currentTime < item.end
-              )!.start * FPS
-            )
-          ),
-          frame + 20,
-        ],
-        [1.08, 1.08],
-        { extrapolateRight: "clamp" }
-      )
-    : 1;
+  let scale = 1;
+
+  if (activeZoom) {
+    const startFrame = Math.round(
+      activeZoom.start * FPS
+    );
+
+    const endFrame = Math.round(
+      activeZoom.end * FPS
+    );
+
+    const segmentDuration = Math.max(
+      1,
+      endFrame - startFrame
+    );
+
+    const progress = interpolate(
+      frame,
+      [startFrame, endFrame],
+      [0, 1],
+      {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      }
+    );
+
+    // Smooth zoom-in and zoom-out.
+    // Peak zoom is 1.12 (12%).
+    scale = 1 + 0.12 * Math.sin(progress * Math.PI);
+  }
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#080808" }}>
+    <AbsoluteFill
+      style={{
+        overflow: "hidden",
+        backgroundColor: "#080808",
+      }}
+    >
       <AbsoluteFill
         style={{
           transform: `scale(${scale})`,
+          transformOrigin: "center center",
         }}
       >
         <Video
@@ -380,9 +422,37 @@ export const StorytellingVideo: React.FC<Props> = ({
           }}
         />
       </AbsoluteFill>
+    </AbsoluteFill>
+  );
+}
+
+// ======================================================
+// MAIN COMPOSITION
+// ======================================================
+
+export const StorytellingVideo: React.FC<Props> = ({
+  src,
+  duration,
+  subtitles,
+  graphics,
+  broll,
+}) => {
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: "#080808",
+        overflow: "hidden",
+      }}
+    >
+      <ZoomVideo
+        src={src}
+        graphics={graphics}
+      />
 
       <BrollLayer items={broll} />
+
       <MotionLayer graphics={graphics} />
+
       <SubtitleLayer subtitles={subtitles} />
     </AbsoluteFill>
   );
