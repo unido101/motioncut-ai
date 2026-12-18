@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { Session } from "@supabase/supabase-js";
+import AnalyzeProjectButton from "@/components/analyze-project-button";
 
 type Project = {
   id: string;
@@ -23,6 +24,10 @@ type Project = {
   preset: string;
   status: "uploading" | "uploaded" | "processing" | "completed" | "failed";
   created_at: string;
+  analysis_status?: string;
+analysis?: any;
+analyzed_at?: string | null;
+analysis_error?: string | null;
 };
 
 type VideoInfo = {
@@ -402,7 +407,11 @@ export default function Home() {
               <section className="panel projects-panel">
                 <div className="projects-heading"><div><h2>Video library</h2><p>{projects.length} project tersimpan</p></div><button className="generate-button" onClick={() => setActiveView("create")}>New project <ArrowRight size={15}/></button></div>
                 {projectsLoading ? <div className="empty-state"><LoaderCircle className="spin"/> Memuat project...</div> : projects.length === 0 ? <div className="empty-state"><FolderOpen size={30}/><b>Belum ada project</b><span>Upload video pertamamu untuk memulai.</span><button className="text-button" onClick={() => setActiveView("create")}>Upload video <ArrowRight size={14}/></button></div> : (
-                  <div className="project-list">{projects.map((project) => <div className="project-row" key={project.id}><div className="project-file"><Film size={19}/></div><div className="project-info"><b>{project.title}</b><small>{project.original_file_name} · {formatBytes(project.file_size)} · {project.video_width ?? "?"}×{project.video_height ?? "?"}</small><small>{new Date(project.created_at).toLocaleString("id-ID")}</small></div><span className={`status-pill ${project.status}`}>{project.status}</span><button className="icon-button" title="Open original video" onClick={() => openOriginal(project)}><Download size={16}/></button><button className="icon-button danger" title="Delete project" onClick={() => deleteProject(project)}><X size={16}/></button></div>)}</div>
+                  <div className="project-list">{projects.map((project) => <div className="project-row" key={project.id}><div className="project-file"><Film size={19}/></div><div className="project-info"><AnalyzeProjectButton
+  projectId={project.id}
+  initialStatus={project.analysis_status}
+  initialAnalysis={project.analysis}
+/><b>{project.title}</b><small>{project.original_file_name} · {formatBytes(project.file_size)} · {project.video_width ?? "?"}×{project.video_height ?? "?"}</small><small>{new Date(project.created_at).toLocaleString("id-ID")}</small></div><span className={`status-pill ${project.status}`}>{project.status}</span><button className="icon-button" title="Open original video" onClick={() => openOriginal(project)}><Download size={16}/></button><button className="icon-button danger" title="Delete project" onClick={() => deleteProject(project)}><X size={16}/></button></div>)}</div>
                 )}
                 {error && <div className="notice">{error}</div>}{notice && <div className="notice success-notice">{notice}</div>}
               </section>
