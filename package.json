@@ -10,11 +10,13 @@
   },
   "dependencies": {
     "@google/genai": "^3.11.1",
+    "@remotion/player": "^4.0.550",
     "@supabase/supabase-js": "^2.89.0",
     "lucide-react": "latest",
     "next": "latest",
     "react": "latest",
     "react-dom": "latest",
+    "remotion": "^4.0.550",
     "tus-js-client": "^4.3.1"
   },
   "devDependencies": {
