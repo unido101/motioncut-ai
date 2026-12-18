@@ -51,11 +51,28 @@ export default function AnalyzeProjectButton({
         body: JSON.stringify({ projectId }),
       });
 
-      const result = await response.json();
+const responseText = await response.text();
 
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || "Analisis video gagal.");
-      }
+let result;
+
+try {
+  result = JSON.parse(responseText);
+} catch {
+  console.error("API returned non-JSON response:", {
+    status: response.status,
+    body: responseText.slice(0, 1500),
+  });
+
+  throw new Error(
+    `API Analyze error (${response.status}). Server tidak mengembalikan JSON. Periksa Vercel Logs.`
+  );
+}
+
+if (!response.ok || !result.success) {
+  throw new Error(
+    result.error || `Analisis gagal dengan status ${response.status}`
+  );
+}
 
       setAnalysis(result.analysis);
       setStatus("completed");
